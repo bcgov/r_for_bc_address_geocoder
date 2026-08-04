@@ -1,6 +1,6 @@
 Package: bcaddressgeocoder
 Title: Interface to the BC Batch Geocoder Service
-Version: 0.0.0.9000
+Version: 0.1.0
 Authors@R: c(
     person("Stephanie", "Yurchak", , "Stephanie.Yurchak@gov.bc.ca", role = c("aut", "cre")),
     person("Province of British Columbia", role = "cph")
