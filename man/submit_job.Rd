@@ -20,23 +20,16 @@ and returns the assigned job ID.
 \details{
 The function sends a multipart/form-data request containing the input file
 and required geocoding parameters, then parses the response to extract the
-job identifier.
+job identifier from the response.
 
 The submitted job uses the following default parameters:
 \itemize{
 \item Input format: CSV
 \item Output format: CSV
-\item Coordinate system: EPSG:4326
-\item Interpolation: adaptive
-\item Location descriptor: any
-\item Echo input: enabled
 }
 
-If \code{.geocoder$email} is configured (via \code{configure_geocoder()}), it is
-included as a notification email for job completion.
-
-The function relies on \code{geocoder_request()} for authentication and request
-configuration, and uses \code{.geocoder} internal state.
+Authentication is handled by geocoder_request() using the API key
+configured with configure_geocoder().
 }
 \examples{
 \dontrun{

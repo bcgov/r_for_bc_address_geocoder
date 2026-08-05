@@ -13,31 +13,30 @@ the base service URL stored in \code{.geocoder}. Defaults to an empty string.}
 \value{
 An \code{httr2} request object configured with:
 \itemize{
-\item Basic authentication (username/password from \code{.geocoder})
+\item API key authentication using the apikey request header (api_key from \code{.geocoder})
 \item A 600-second timeout
 }
 }
 \description{
 Builds a pre-configured \code{httr2} request object for the BC Address Geocoder
-batch service using credentials and settings stored in the internal
+batch service using the API key and service URL stored in the internal
 \code{.geocoder} environment.
 }
 \details{
-This function constructs the full request URL using the configured service
-URL and applies required authentication and timeout settings.
+This function constructs the request URL using the configured service
+URL and applies required API key authentication and request timeout settings.
 
 This function assumes that \code{configure_geocoder()} has already been
 called and that \code{.geocoder} contains:
 \itemize{
 \item \code{service_url}
-\item \code{username}
-\item \code{password}
+\item \code{api_key}
 }
 }
 \examples{
 \dontrun{
 configure_geocoder("config.yml")
-req <- geocoder_request("/batch/jobs")
+req <- geocoder_request()
 }
 
 }

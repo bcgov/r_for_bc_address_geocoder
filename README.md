@@ -6,13 +6,15 @@ This package is for interacting with the
 [**BC Address Batch Geocoder Service**](https://www2.gov.bc.ca/gov/content/data/geographic-data-services/location-services/geocoder),
 providing tools to submit, monitor, and retrieve batch geocoding jobs. This package is not a geocoder itself.
 
-The code is based on the [ols-devkit python code](https://github.com/bcgov/ols-devkit/blob/gh-pages/als/batch_address_list_submitter_py3_3.py), 
-and translated with the help of AI.
+The package was originally based on the [ols-devkit python code](https://github.com/bcgov/ols-devkit/blob/gh-pages/als/batch_address_list_submitter_py3_3.py), 
+and translated with the help of AI. The package has since been updated based on the
+[BC Address Geocoder sample client script](https://github.com/bcgov/loc-cpf/blob/main/sample_client_script.py)
+to reflect changes to the Batch Geocoder API.
 
 `bcaddressgeocoder` provides a simple workflow for batch geocoding:
 
-1. Configure API credentials
-2. Run geocoding process
+1. Configure the API key
+2. Run the geocoding process
 
 ## Features
 
@@ -30,7 +32,8 @@ Install the development version from GitHub:
 remotes::install_github("bcgov/bcaddressgeocoder")
 ```
 ## Usage
-### 1. Configure credentials
+### 1. Configure the service URL and API key
+Configure the package using a config.yml file containing the Batch Geocoder service URL and API key:
 ```r
 configure_geocoder("config.yml")
 ```
@@ -38,9 +41,7 @@ Example config.yml:
 ```yaml
 default:
   batch_service_url: "https://..."
-  batch_username: "your-username"
-  batch_password: "your-password"
-  batch_email: "your-email@example.com"
+  batch_api_key: "your-api-key"
 ```
 ### 2. Run batch processing
 ```r
@@ -49,13 +50,14 @@ run_batch_geocoder(
   output_dir = "data/output"
 )
 ```
+The function submits all matching CSV files, waits for the jobs to complete, and downloads the results to the specified output directory.
 
 ### Single job
 Alternately, this package can be used to run a single job
 ```r
 job_id <- submit_job("data/addresses.csv")
-wait_for_job(job_id)
-download_results(job_id, "results.csv")
+status <- wait_for_job(job_id)
+download_results(status, "results.csv")
 ```
 
 ## Project Status
@@ -65,7 +67,7 @@ Experimental
 ## Getting Help or Reporting an Issue
 
 To report bugs/issues/feature requests, please file an
-[issue](https://github.com/bcgov/bcsapps/issues/).
+[issue](https://github.com/bcgov/bcaddressgeocoder/issues/).
 
 ## How to Contribute
 

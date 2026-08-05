@@ -16,36 +16,39 @@
 #' Polls the BC Address Geocoder batch service until a submitted job reaches
 #' a completed state or a timeout is exceeded.
 #'
-#' This function repeatedly checks job status at a controlled interval and
-#' blocks execution until results are available.
+#' This function repeatedly checks job status at a specified interval and
+#' blocks execution until the job completes or fails.
 #'
 #' @param job_id Character string. The geocoder job ID returned by
 #'   `submit_job()`.
 #'
 #' @param timeout Numeric. Maximum time in seconds to wait for job completion.
 #'   Defaults to 600 seconds (10 minutes).
+#'   
+#' @param poll_interval Numeric. Number of seconds to wait between requests
+#'  to check the status of the geocoding job. Defaults to 5 seconds.
 #'
-#' @return Invisibly returns the `job_id` once the job reaches
-#'   `"resultsCreated"` status.
+#' @return Invisibly returns the job `status` once the job reaches
+#'   `"completed"` status.
 #'
 #' @details
 #' The function polls the endpoint:
-#' \code{jobs/{job_id}.json}
+#' \code{jobs/{job_id}}
+#' 
+#' at intervals specified by `poll_interval`.
 #'
-#' at intervals specified by the service response field
-#' `secondsToWaitForStatusCheck`, with safeguards:
+#' The function stops with an error if:
 #' \itemize{
-#'   \item Minimum wait: 1 second
-#'   \item Maximum wait: 30 seconds
-#'   \item Default fallback: 5 seconds if missing
+#'   \item the job status is `"failed"` or `"terminated"`, or
+#'   \item the elapsed time exceeds `timeout`.
 #' }
 #'
-#' The function stops with an error if the elapsed time exceeds `timeout`.
-#'
 #' @section Status behaviour:
-#' The loop exits only when:
+#' The loop exits when the job reaches one of the following terminal states:
 #' \itemize{
-#'   \item `jobStatus == "resultsCreated"` (success)
+#'   \item `status == "completed"` (success)
+#'   \item `status == "failed"` (error)
+#'   \item `status == "terminated"` (error)
 #' }
 #'
 #' @seealso
@@ -54,36 +57,47 @@
 #' @examples
 #' \dontrun{
 #' job_id <- submit_job("addresses.csv")
-#' wait_for_job(job_id)
+#' status <- wait_for_job(job_id)
 #' }
 #'
 #' @export
 #'
 wait_for_job <- function(job_id,
-                         timeout = 600) {
+                         timeout = 600,
+                         poll_interval = 5) {
   
   start <- Sys.time()
   
   repeat {
     
-    status <- geocoder_request(
-      paste0("jobs/", job_id, ".json")
-    ) |>
+    #log_message("Checking status of job %s", job_id)
+    
+    status <- geocoder_request(as.character(job_id)) |>
       httr2::req_perform() |>
       httr2::resp_body_json()
     
-    if (status$jobStatus == "resultsCreated")
-      return(invisible(job_id))
+    job_status <- tolower(status$status %||% "")
+    
+    # log_message(
+    #   "Job %s status: %s",
+    #   job_id,
+    #   job_status
+    # )
+    
+    if (job_status == "completed")
+      return(invisible(status))
+    
+    if (job_status %in% c("failed", "terminated"))
+      stop("Job did not complete successfully. Job status: ", job_status)
     
     elapsed <- as.numeric(
       difftime(Sys.time(), start, units = "secs")
     )
     
     if (elapsed > timeout)
-      stop("Job timed out.")
+      stop("Job timed out. Job status: ", job_status)
     
-    wait <- dplyr::coalesce(status$secondsToWaitForStatusCheck, 5)
+    Sys.sleep(max(1, poll_interval))
     
-    Sys.sleep(min(max(wait, 1), 30))
   }
 }

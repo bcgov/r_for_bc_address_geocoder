@@ -13,13 +13,9 @@
 #' Download Geocoding Job Results
 #'
 #' Downloads the completed results of a BC Address Geocoder batch job and
-#' writes them to a local file.
+#' writes them to a local CSV file.
 #'
-#' The function first retrieves the job metadata to locate the result file,
-#' then downloads the result content and saves it as a binary file.
-#'
-#' @param job_id Character string. The geocoder job ID returned by
-#'   `submit_job()`.
+#' @param status A job status response returned by `wait_for_job()`.
 #'
 #' @param output_file Character string. Path to the file where results will
 #'   be saved (e.g., `"results.csv"`).
@@ -27,12 +23,9 @@
 #' @return Invisibly returns `output_file`.
 #'
 #' @details
-#' The function performs two steps:
-#' \enumerate{
-#'   \item Queries \code{jobs/{job_id}/results.json} to obtain the result
-#'   resource URI.
-#'   \item Downloads the result file using HTTP digest authentication.
-#' }
+#' The function obtains the result file URL from the output_file_url
+#' field of the job status response and downloads the result file using
+#' API key authentication.
 #'
 #' The downloaded file is written using `writeBin()` without modification.
 #'
@@ -42,28 +35,32 @@
 #' @examples
 #' \dontrun{
 #' job_id <- submit_job("addresses.csv")
-#' wait_for_job(job_id)
-#' download_results(job_id, "results.csv")
+#' status <- wait_for_job(job_id)
+#' download_results(status, "results.csv")
 #' }
 #'
 #' @export
 #'
-download_results <- function(job_id,
+download_results <- function(status,
                              output_file) {
   
-  results <- geocoder_request(
-    paste0("jobs/", job_id, "/results.json")
-  ) |>
-    httr2::req_perform() |>
-    httr2::resp_body_json()
+  url <- status$output_file_url
   
-  url <- results$resources[[1]]$resourceUri
+  if (is.null(url) || !nzchar(url)) {
+    stop("Job completed but output_file_url is missing.")
+  }
+  
+  ## Add if the API can return a relative output_file_url, convert it to an absolute URL.
+  # if (startsWith(url, "/")) {
+  #   url <- paste0(
+  #     sub("/batch/jobs.*$", "", .geocoder$service_url),
+  #     url
+  #   )
+  # }
   
   raw <- httr2::request(url) |>
-    httr2::req_options(
-      httpauth = 2L,
-      userpwd = paste(.geocoder$username, .geocoder$password, sep = ":")
-    ) |>
+    httr2::req_headers(apikey = .geocoder$api_key) |>
+    httr2::req_timeout(120) |>
     httr2::req_perform() |>
     httr2::resp_body_raw()
   

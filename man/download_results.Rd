@@ -4,11 +4,10 @@
 \alias{download_results}
 \title{Download Geocoding Job Results}
 \usage{
-download_results(job_id, output_file)
+download_results(status, output_file)
 }
 \arguments{
-\item{job_id}{Character string. The geocoder job ID returned by
-\code{submit_job()}.}
+\item{status}{A job status response returned by \code{wait_for_job()}.}
 
 \item{output_file}{Character string. Path to the file where results will
 be saved (e.g., \code{"results.csv"}).}
@@ -18,26 +17,20 @@ Invisibly returns \code{output_file}.
 }
 \description{
 Downloads the completed results of a BC Address Geocoder batch job and
-writes them to a local file.
+writes them to a local CSV file.
 }
 \details{
-The function first retrieves the job metadata to locate the result file,
-then downloads the result content and saves it as a binary file.
-
-The function performs two steps:
-\enumerate{
-\item Queries \code{jobs/{job_id}/results.json} to obtain the result
-resource URI.
-\item Downloads the result file using HTTP digest authentication.
-}
+The function obtains the result file URL from the output_file_url
+field of the job status response and downloads the result file using
+API key authentication.
 
 The downloaded file is written using \code{writeBin()} without modification.
 }
 \examples{
 \dontrun{
 job_id <- submit_job("addresses.csv")
-wait_for_job(job_id)
-download_results(job_id, "results.csv")
+status <- wait_for_job(job_id)
+download_results(status, "results.csv")
 }
 
 }

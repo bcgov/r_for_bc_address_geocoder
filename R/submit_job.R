@@ -18,7 +18,7 @@
 #'
 #' The function sends a multipart/form-data request containing the input file
 #' and required geocoding parameters, then parses the response to extract the
-#' job identifier.
+#' job identifier from the response.
 #'
 #' @param file Character string. Path to a CSV file containing input addresses
 #'   to be geocoded.
@@ -30,17 +30,21 @@
 #' \itemize{
 #'   \item Input format: CSV
 #'   \item Output format: CSV
-#'   \item Coordinate system: EPSG:4326
-#'   \item Interpolation: adaptive
-#'   \item Location descriptor: any
-#'   \item Echo input: enabled
+  # \item Endpoint: Geocode
+  # \item Coordinate system: EPSG:4326
+  # \item Interpolation: adaptive
+  # \item Location descriptor: any
+  # \item Echo input: enabled
 #' }
-#'
-#' If `.geocoder$email` is configured (via `configure_geocoder()`), it is
-#' included as a notification email for job completion.
-#'
-#' The function relies on `geocoder_request()` for authentication and request
-#' configuration, and uses `.geocoder` internal state.
+# 
+# If `.geocoder$email` is configured (via `configure_geocoder()`), it is
+# included as a notification email for job completion.
+# 
+# The function relies on `geocoder_request()` for authentication and request
+# configuration, and uses `.geocoder` internal state.
+#' 
+#' Authentication is handled by geocoder_request() using the API key
+#' configured with configure_geocoder().
 #'
 #' @seealso
 #' \code{\link{configure_geocoder}}, \code{\link{geocoder_request}}
@@ -51,6 +55,8 @@
 #' job_id <- submit_job("addresses.csv")
 #' }
 #'
+#' @importFrom stringr str_match
+#'
 #' @export
 #'
 submit_job <- function(file) {
@@ -58,33 +64,44 @@ submit_job <- function(file) {
   log_message("Submitting %s", basename(file))
 
   fields <- list(
-    inputDataContentType = "csv",
-    resultSrid = "4326",
-    echo = "on",
-    interpolation = "adaptive",
-    locationDescriptor = "any",
-    resultDataContentType = "csv",
-    media = "application/json"
+    endpoint_name = "Geocode",
+    input_data_content_type = "test/csv",
+    output_file_format = "csv",
+    output_data_content_type = "text/csv"
+    # resultSrid = "4326",
+    # echo = "on",
+    # interpolation = "adaptive",
+    # locationDescriptor = "any",
+    # resultDataContentType = "csv",
+    # media = "application/json"
   )
   
-  if (!is.null(.geocoder$email)) {
-    fields$notificationEmail <- .geocoder$email
-  }
+  # if (!is.null(.geocoder$email)) {
+  #   fields$notificationEmail <- .geocoder$email
+  # }
   
-  req <- geocoder_request("apps/geocoder/multiple.json") |>
+  req <- geocoder_request() |>
     httr2::req_body_multipart(
       !!!fields,
-      inputData = curl::form_file(file)
+      input_data_file = curl::form_file(file)
     )
   
   resp <- httr2::req_perform(req)
   
-  job <- stringr::str_match(resp$url, "/jobs/(\\d+)/")[,2]
+  body <- httr2::resp_body_json(resp)
   
-  if (is.na(job)) {
-    body <- httr2::resp_body_json(resp)
-    job <- stringr::str_match(body$id, "/jobs/(\\d+)/")[,2]
+  if (is.null(body$id)) {
+    stop("Geocoder response did not contain a job ID.")
   }
   
-  job
+  # job <- stringr::str_match(resp$url, "/jobs/(\\d+)/")[,2]
+  
+  # if (is.na(job)) {
+  #   body <- httr2::resp_body_json(resp)
+  #   job <- stringr::str_match(body$id, "/jobs/(\\d+)/")[,2]
+  # }
+  
+  # job
+  
+  as.character(body$id)
 }

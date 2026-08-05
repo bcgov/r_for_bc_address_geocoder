@@ -4,7 +4,7 @@
 \alias{wait_for_job}
 \title{Wait for a Geocoding Job to Complete}
 \usage{
-wait_for_job(job_id, timeout = 600)
+wait_for_job(job_id, timeout = 600, poll_interval = 2)
 }
 \arguments{
 \item{job_id}{Character string. The geocoder job ID returned by
@@ -12,44 +12,47 @@ wait_for_job(job_id, timeout = 600)
 
 \item{timeout}{Numeric. Maximum time in seconds to wait for job completion.
 Defaults to 600 seconds (10 minutes).}
+
+\item{poll_interval}{Numeric. Number of seconds to wait between requests
+to check the status of the geocoding job. Defaults to 2 seconds.}
 }
 \value{
-Invisibly returns the \code{job_id} once the job reaches
-\code{"resultsCreated"} status.
+Invisibly returns the job \code{status} once the job reaches
+\code{"completed"} status.
 }
 \description{
 Polls the BC Address Geocoder batch service until a submitted job reaches
 a completed state or a timeout is exceeded.
 }
 \details{
-This function repeatedly checks job status at a controlled interval and
-blocks execution until results are available.
+This function repeatedly checks job status at a specified interval and
+blocks execution until the job completes or fails.
 
 The function polls the endpoint:
-\code{jobs/{job_id}.json}
+\code{jobs/{job_id}}
 
-at intervals specified by the service response field
-\code{secondsToWaitForStatusCheck}, with safeguards:
+at intervals specified by \code{poll_interval}.
+
+The function stops with an error if:
 \itemize{
-\item Minimum wait: 1 second
-\item Maximum wait: 30 seconds
-\item Default fallback: 5 seconds if missing
+\item the job status is \code{"failed"} or \code{"terminated"}, or
+\item the elapsed time exceeds \code{timeout}.
 }
-
-The function stops with an error if the elapsed time exceeds \code{timeout}.
 }
 \section{Status behaviour}{
 
-The loop exits only when:
+The loop exits when the job reaches one of the following terminal states:
 \itemize{
-\item \code{jobStatus == "resultsCreated"} (success)
+\item \code{status == "completed"} (success)
+\item \code{status == "failed"} (error)
+\item \code{status == "terminated"} (error)
 }
 }
 
 \examples{
 \dontrun{
 job_id <- submit_job("addresses.csv")
-wait_for_job(job_id)
+status <- wait_for_job(job_id)
 }
 
 }

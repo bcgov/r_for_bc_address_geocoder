@@ -22,9 +22,7 @@ The configuration file is expected to contain a \code{default} section with
 the following fields:
 \itemize{
 \item \code{batch_service_url}
-\item \code{batch_username}
-\item \code{batch_password}
-\item \code{batch_email}
+\item \code{batch_api_key}
 }
 
 This function is typically called once per session before making

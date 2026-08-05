@@ -9,7 +9,9 @@ Description: Provides a simple interface to the BC Batch Geocoder
   web service for submitting batch geocoding jobs, monitoring their
   status, and downloading completed results. Based on the python code,
   github.com/bcgov/ols-devkit/blob/gh-pages/als/batch_address_list_submitter_py3_3.py,
-  and translated with the help of AI.
+  and translated with the help of AI. Updated based on 
+  github.com/bcgov/loc-cpf/blob/main/sample_client_script.py,
+  to reflect changes to the Batch Geocoder API.
 License: file LICENSE
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)

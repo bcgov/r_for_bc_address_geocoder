@@ -13,18 +13,18 @@
 #' Create a BC Address Geocoder HTTP Request
 #'
 #' Builds a pre-configured `httr2` request object for the BC Address Geocoder
-#' batch service using credentials and settings stored in the internal
+#' batch service using the API key and service URL stored in the internal
 #' `.geocoder` environment.
 #'
-#' This function constructs the full request URL using the configured service
-#' URL and applies required authentication and timeout settings.
+#' This function constructs the request URL using the configured service
+#' URL and applies required API key authentication and request timeout settings.
 #'
 #' @param path Character string specifying the API endpoint path to append to
 #'   the base service URL stored in `.geocoder`. Defaults to an empty string.
 #'
 #' @return An `httr2` request object configured with:
 #' \itemize{
-#'   \item Basic authentication (username/password from `.geocoder`)
+#'   \item API key authentication using the apikey request header (api_key from `.geocoder`)
 #'   \item A 600-second timeout
 #' }
 #'
@@ -32,24 +32,25 @@
 #'   called and that `.geocoder` contains:
 #' \itemize{
 #'   \item `service_url`
-#'   \item `username`
-#'   \item `password`
+#'   \item `api_key`
 #' }
 #'
 #' @examples
 #' \dontrun{
 #' configure_geocoder("config.yml")
-#' req <- geocoder_request("/batch/jobs")
+#' req <- geocoder_request()
 #' }
 #'
 #' @keywords internal
 geocoder_request <- function(path = "") {
   
-  httr2::request(paste0(.geocoder$service_url, path)) |>
-    httr2::req_options(
-      httpauth = 2L,
-      userpwd = paste(.geocoder$username, .geocoder$password, sep = ":")
-    ) |>
+  url <- paste0(
+    .geocoder$service_url,
+    if (nzchar(path)) paste0("/", path) else ""
+  )
+  
+  httr2::request(url) |>
+    httr2::req_headers(apikey = .geocoder$api_key) |>
     httr2::req_timeout(60)
 }
 

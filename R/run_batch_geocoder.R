@@ -22,21 +22,37 @@
 #' @param pattern Character string. Regex pattern used to select input files.
 #'   Defaults to `"cleaned_part\\d*.csv"`.
 #' @param throttle Numeric. Seconds to wait between job submissions.
+#'   Defaults to 20 seconds.
 #'
-#' @return Invisibly returns a tibble with file paths, job IDs, and outputs.
+#' @return Invisibly returns a tibble with the input file paths, job IDs, and output file paths.
 #'
 #' @details
-#' Sequential batch pipeline:
-#' - submit_job()
-#' - wait_for_job()
-#' - download_results()
+#' The function processes files in two stages. First, all input files are
+#' submitted sequentially, with throttle seconds between submissions.
+#' The function then waits for each job to complete and downloads the
+#' corresponding results.
 #'
-#' Failures are logged but do not stop execution.
+#' The pipeline consists of:
+#' \itemize{
+#' \item submit_job() to submit each input file
+#' \item wait_for_job() to wait for job completion
+#' \item download_results() to download the completed results
+#' }
+#'
+#' By default, wait_for_job() allows up to 600 seconds (10 minutes) for
+#' each job to complete.
+#'
+#' Errors encountered while processing an individual job are logged and do
+#' not stop processing of the remaining jobs.
 #'
 #' @importFrom purrr map_chr pwalk
 #' @importFrom dplyr mutate
 #' @importFrom tibble tibble
 #' @importFrom fs path path_file path_ext_remove
+#' 
+#' @seealso
+#' \code{\link{submit_job}}, \code{\link{wait_for_job}},
+#' \code{\link{download_results}}
 #'
 #' @export
 run_batch_geocoder <- function(input_dir,
@@ -72,9 +88,9 @@ run_batch_geocoder <- function(input_dir,
   
   purrr::pwalk(jobs, function(file, job_id, output) {
     tryCatch({
-      wait_for_job(job_id)
+      status <- wait_for_job(job_id)
       
-      download_results(job_id, output)
+      download_results(status, output)
       
       log_message("Completed %s", basename(file))
     },

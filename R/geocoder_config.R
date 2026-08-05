@@ -18,9 +18,7 @@
 #' The configuration file is expected to contain a `default` section with
 #' the following fields:
 #' - `batch_service_url`
-#' - `batch_username`
-#' - `batch_password`
-#' - `batch_email`
+#' - `batch_api_key`
 #'
 #' @param config_file Path to a YAML configuration file. Defaults to
 #'   `"config.yml"` in the working directory.
@@ -40,8 +38,6 @@ configure_geocoder <- function(config_file = "config.yml") {
   cfg <- yaml::read_yaml(config_file)$default
   
   .geocoder$service_url <- cfg$batch_service_url
-  .geocoder$username <- cfg$batch_username
-  .geocoder$password <- cfg$batch_password
-  .geocoder$email <- cfg$batch_email
+  .geocoder$api_key <- cfg$batch_api_key
 }
 

@@ -20,22 +20,36 @@ will be written.}
 \item{pattern}{Character string. Regex pattern used to select input files.
 Defaults to \code{"cleaned_part\\\\d*.csv"}.}
 
-\item{throttle}{Numeric. Seconds to wait between job submissions.}
+\item{throttle}{Numeric. Seconds to wait between job submissions.
+Defaults to 20 seconds.}
 }
 \value{
-Invisibly returns a tibble with file paths, job IDs, and outputs.
+Invisibly returns a tibble with the input file paths, job IDs, and output file paths.
 }
 \description{
 Submits multiple CSV files to the BC Address Geocoder batch service,
 waits for completion, and downloads results to an output directory.
 }
 \details{
-Sequential batch pipeline:
+The function processes files in two stages. First, all input files are
+submitted sequentially, with throttle seconds between submissions.
+The function then waits for each job to complete and downloads the
+corresponding results.
+
+The pipeline consists of:
 \itemize{
-\item submit_job()
-\item wait_for_job()
-\item download_results()
+\item submit_job() to submit each input file
+\item wait_for_job() to wait for job completion
+\item download_results() to download the completed results
 }
 
-Failures are logged but do not stop execution.
+By default, wait_for_job() allows up to 600 seconds (10 minutes) for
+each job to complete.
+
+Errors encountered while processing an individual job are logged and do
+not stop processing of the remaining jobs.
+}
+\seealso{
+\code{\link{submit_job}}, \code{\link{wait_for_job}},
+\code{\link{download_results}}
 }
