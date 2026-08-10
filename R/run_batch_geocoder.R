@@ -92,7 +92,7 @@ run_batch_geocoder <- function(input_dir,
       
       download_results(status, output)
       
-      log_message("Completed %s", basename(file))
+      log_message("Completed job %s, %s", job_id, basename(file))
     },
     error = function(e) {
       log_message("FAILED %s : %s", basename(file), e$message)

@@ -60,8 +60,6 @@
 #' @export
 #'
 submit_job <- function(file) {
-  
-  log_message("Submitting %s", basename(file))
 
   fields <- list(
     endpoint_name = "Geocode",
@@ -91,7 +89,9 @@ submit_job <- function(file) {
   body <- httr2::resp_body_json(resp)
   
   if (is.null(body$id)) {
-    stop("Geocoder response did not contain a job ID.")
+    stop("Failed to submit", 
+         basename(file),
+         "- Geocoder response did not contain a job ID.")
   }
   
   # job <- stringr::str_match(resp$url, "/jobs/(\\d+)/")[,2]
@@ -103,5 +103,6 @@ submit_job <- function(file) {
   
   # job
   
+  log_message("Submitted %s%s %s", basename(file), ": job ID =", body$id)
   as.character(body$id)
 }

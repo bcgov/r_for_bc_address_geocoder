@@ -68,6 +68,7 @@ wait_for_job <- function(job_id,
   
   start <- Sys.time()
   
+  status_init <- ""
   repeat {
     
     #log_message("Checking status of job %s", job_id)
@@ -78,24 +79,27 @@ wait_for_job <- function(job_id,
     
     job_status <- tolower(status$status %||% "")
     
-    # log_message(
-    #   "Job %s status: %s",
-    #   job_id,
-    #   job_status
-    # )
+    if(job_status != status_init) {
+      log_message(
+        "Job %s status: %s",
+        job_id,
+        job_status
+      )
+      status_init <- job_status
+    }
     
     if (job_status == "completed")
       return(invisible(status))
     
     if (job_status %in% c("failed", "terminated"))
-      stop("Job did not complete successfully. Job status: ", job_status)
+      stop("Job ", job_id, " did not complete successfully. Job status: ", job_status)
     
     elapsed <- as.numeric(
       difftime(Sys.time(), start, units = "secs")
     )
     
     if (elapsed > timeout)
-      stop("Job timed out. Job status: ", job_status)
+      stop("Job ", job_id, " timed out. Job status: ", job_status)
     
     Sys.sleep(max(1, poll_interval))
     
